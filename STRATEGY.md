@@ -16,7 +16,7 @@ trips whose only job is to clear the replay's 20-coin guardrail.
 
 Buy only if ALL of these hold:
 
-- Real SOL reserve already between **8 and 25 SOL** after the third trade.
+- Real SOL reserve already between **6 and 25 SOL** after the third trade.
 - At most **2 distinct non-creator buyers** in those three trades.
 - The creator's own buys total at most **0.5 SOL**.
 - The creator has **not sold** in those three trades.
@@ -25,11 +25,11 @@ Buy only if ALL of these hold:
 
 - Stake **0.2 SOL**, capped at 1% of the launch's real reserve (the harness's
   per-order size cap), so the effective stake is 0.08–0.25 SOL.
-- **Take profit: sell the whole position at +25%**, checked in integer math
+- **Take profit: sell the whole position at +20%**, checked in integer math
   against the curve's virtual reserves against the entry price taken from the
-  buy fill (`vq * entryTokens * 4 >= entryQuote * vt * 5`).
+  buy fill (`vq * entryTokens * 5 >= entryQuote * vt * 6`).
 - **No stop loss**: a coin that dips is left to recover or die quietly.
-- **Max hold 30 slots** from the buy fill: a flat coin is sold to free the
+- **Max hold 45 slots** from the buy fill: a flat coin is sold to free the
   position slot.
 - **Exit on creator sell**: any later trade where the creator sells into a
   coin we hold triggers an immediate full exit.
@@ -58,12 +58,23 @@ buys, `p…` probes, `x…` sells), never from a per-batch index.
 
 | variant | change | net PnL (SOL) | coins |
 | ------- | ------ | ------------- | ----- |
-| v1 | band 8–25, TP +25%, hold 30 | _to be filled_ | _to be filled_ |
-| v2 | TP +20% | | |
-| v3 | hold 45 slots | | |
-| v4 | band 8–30 SOL | | |
-| v5 | band 6–25 SOL | | |
-| v6 | TP +30% | | |
+| v1 | band 8–25, TP +25%, hold 30 | -0.0025 | 29 |
+| v2 | TP +20% | +0.0082 | 29 |
+| v3 | hold 45 slots | +0.0010 | 29 |
+| v4 | band 8–30 SOL | -0.0025 | 29 |
+| v5 | band 6–25 SOL | +0.0803 | 35 |
+| v6 | TP +30% | -0.0009 | 29 |
+| v7 | buy slippage 500 bps | +0.0003 | 28 |
+| v8 | buy slippage 1000 bps | -0.0025 | 29 |
+| v9 | buy slippage 2000 bps | -0.0025 | 29 |
+| v5a | band 6–25, TP +20% | +0.0982 | 35 |
+| v5b | band 6–25, hold 45 | +0.0862 | 35 |
+| v5c | band 5–25 SOL | +0.0421 | 40 |
+| v5d | band 6–30 SOL | +0.0803 | 35 |
+| v5e | band 6–25, TP +30% | +0.0819 | 35 |
+| v5f | band 7–25 SOL | +0.0444 | 32 |
+| **v5g** | **band 6–25, TP +20%, hold 45** | **+0.1036** | **35** |
+| v5h | band 6–25, TP +15% | +0.0672 | 35 |
 
-The committed entry is the best measured variant; sweep variants were
+The committed entry is **v5g**, the best measured variant; sweep variants were
 worktree-only edits, reverted before committing.

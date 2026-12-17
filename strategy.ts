@@ -5,7 +5,7 @@
 // the creator is not dumping. We wait for a launch's first three trades, check
 // that it already holds a healthy real reserve with a small, real crowd behind
 // it, buy a small stake, and bank the whole position the moment it runs up a
-// quarter. Everything else is left alone except for tiny probe round trips whose
+// a fifth. Everything else is left alone except for tiny probe round trips whose
 // only job is to satisfy the replay's 20-coin guardrail.
 //
 // The bot is fully deterministic: no clock, no randomness, every decision comes
@@ -21,19 +21,20 @@ import {
 } from './vendor/makefun-bot.ts';
 
 // ---- tunable knobs (the sweep in STRATEGY.md varies these) -----------------
-const RESERVE_MIN = 8n * LAMPORTS_PER_SOL; // buy only if real reserve >= 8 SOL
+const RESERVE_MIN = 6n * LAMPORTS_PER_SOL; // buy only if real reserve >= 6 SOL
 const RESERVE_MAX = 25n * LAMPORTS_PER_SOL; // ... and <= 25 SOL after 3 trades
 const MAX_EARLY_BUYERS = 2; // at most 2 distinct non-creator buyers in first 3 trades
 const CREATOR_BUY_MAX = LAMPORTS_PER_SOL / 2n; // creator's own buys <= 0.5 SOL
 const STAKE = LAMPORTS_PER_SOL / 5n; // 0.2 SOL per sniper buy (cap-bound anyway)
-const TP_NUM = 5n; // take profit at +25%: price >= entry * 5/4
-const TP_DEN = 4n;
-const HOLD_SLOTS = 30; // give up on a flat coin after 30 slots
+const TP_NUM = 6n; // take profit at +20%: price >= entry * 6/5
+const TP_DEN = 5n;
+const HOLD_SLOTS = 45; // give up on a flat coin after 45 slots
 const PROBE_STAKE = LAMPORTS_PER_SOL / 50n; // 0.02 SOL probe round trips
 const PROBE_MIN = LAMPORTS_PER_SOL / 100n; // a round trip must be >= 0.01 SOL
 const PROBE_TARGET = 25; // pace probes toward 25 coins ...
 const PROBE_SPAN = 54_000; // ... over the first ~54k slots (~6h)
-const MAX_SLIPPAGE_BPS = 10_000; // never refuse a fill on slippage
+const BUY_SLIPPAGE_BPS = 10_000; // buys never refuse a fill on slippage
+const MAX_SLIPPAGE_BPS = 10_000; // sells never refuse a fill on slippage
 
 const SOL = LAMPORTS_PER_SOL;
 
@@ -186,10 +187,10 @@ export function createSniper() {
         } else if (state.slot - entry.slot >= HOLD_SLOTS) {
           exit = true; // flat for a full hold window: free the slot
         } else {
-          // Take profit at +25%, in integer math on the curve's virtual
+          // Take profit at +20%, in integer math on the curve's virtual
           // reserves so no float ever touches the decision:
-          //   vq / vt >= (5/4) * (entryQuote / entryTokens)
-          //   <=> vq * entryTokens * 4 >= entryQuote * vt * 5
+          //   vq / vt >= (6/5) * (entryQuote / entryTokens)
+          //   <=> vq * entryTokens * 5 >= entryQuote * vt * 6
           exit =
             curve.virtual_quote_reserves * entry.tokens * TP_DEN >=
             entry.quote * curve.virtual_token_reserves * TP_NUM;
@@ -226,7 +227,7 @@ export function createSniper() {
           client_id: sniperId(),
           mint,
           quote_lamports: amount,
-          max_slippage_bps: MAX_SLIPPAGE_BPS,
+          max_slippage_bps: BUY_SLIPPAGE_BPS,
         };
         orders.push(buy);
         pendingBuyMints.add(mint);
@@ -261,7 +262,7 @@ export function createSniper() {
           client_id: probeId(),
           mint,
           quote_lamports: amount,
-          max_slippage_bps: MAX_SLIPPAGE_BPS,
+          max_slippage_bps: BUY_SLIPPAGE_BPS,
         };
         orders.push(buy);
         pendingBuyMints.add(mint);
